@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lista de Compras</title>
+<style>
+  :root {
+    --bg: #f2f5f9;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #9ca3af;
+    --accent: #16a34a;
+    --accent-dark: #15803d;
+    --border: #e5e7eb;
+    --danger: #dc2626;
+    --danger-dark: #b91c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(180deg, #eef2f7 0%, #e6ebf2 100%);
+    color: var(--text);
+    padding-bottom: 48px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    color: #fff;
+    padding: 22px 18px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 4px 14px rgba(0,0,0,.15);
+  }
+  header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .counters {
+    display: flex;
+    gap: 14px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .counter-pill {
+    background: rgba(255,255,255,.18);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: .85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .counter-pill.faltam { background: rgba(255,255,255,.28); }
+
+  .bar-wrap {
+    margin-top: 14px;
+    background: rgba(255,255,255,.28);
+    border-radius: 10px;
+    height: 9px;
+    overflow: hidden;
+  }
+  .bar {
+    background: #fff;
+    height: 100%;
+    border-radius: 10px;
+    transition: width .35s ease;
+    width: 0%;
+  }
+
+  .actions {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .actions button {
+    flex: 1;
+    min-width: 120px;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 10px;
+    font-size: .85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, opacity .12s ease;
+    box-shadow: 0 2px 6px rgba(0,0,0,.08);
+  }
+  .actions button:active { transform: scale(0.96); }
+
+  .btn-check-all { background: var(--accent); color: #fff; }
+  .btn-check-all:hover { background: var(--accent-dark); }
+  .btn-uncheck-all { background: #fff; color: var(--text); border: 1.5px solid var(--border) !important; }
+  .btn-uncheck-all:hover { background: #f3f4f6; }
+  .btn-clear { background: var(--danger); color: #fff; }
+  .btn-clear:hover { background: var(--danger-dark); }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .category {
+    background: var(--card);
+    border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06);
+    overflow: hidden;
+  }
+  .category-header {
+    padding: 13px 16px;
+    font-weight: 700;
+    font-size: .95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+    background: var(--cat-color, #6b7280);
+  }
+  .category-header .cat-count {
+    font-size: .75rem;
+    font-weight: 600;
+    background: rgba(255,255,255,.25);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+
+  ul.items { list-style: none; }
+  ul.items li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s ease;
+  }
+  ul.items li:last-child { border-bottom: none; }
+  ul.items li:hover { background: #fafafa; }
+
+  ul.items li input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  ul.items li label {
+    flex: 1;
+    font-size: .97rem;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+
+  ul.items li.checked label {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  ul.items li.checked {
+    background: #f7f7f8;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .78rem;
+    padding: 22px 16px 8px;
+  }
+
+  .empty-msg {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px 16px;
+    font-size: .9rem;
+  }
+
+  @media (max-width: 420px) {
+    header h1 { font-size: 1.2rem; }
+    .actions button { min-width: 100px; font-size: .8rem; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🛒 Lista de Compras</h1>
+  <div class="counters">
+    <div class="counter-pill">✅ <span id="countComprados">0</span> comprados</div>
+    <div class="counter-pill faltam">🧾 <span id="countFaltam">0</span> faltando</div>
+  </div>
+  <div class="bar-wrap"><div class="bar" id="progressBar"></div></div>
+</header>
+
+<div class="actions">
+  <button class="btn-check-all" id="btnCheckAll">Marcar todos</button>
+  <button class="btn-uncheck-all" id="btnUncheckAll">Desmarcar todos</button>
+  <button class="btn-clear" id="btnClear">Limpar marcados</button>
+</div>
+
+<main id="main"></main>
+
+<footer>Sua lista fica salva automaticamente neste navegador.</footer>
+
+<script>
+  const STORAGE_KEY = "lista_compras_v1";
+
+  const categorias = [
+    {
+      nome: "Feira (Hortifruti)",
+      cor: "#22c55e",
+      itens: [
+        "Batata", "Cenoura", "Pimentão", "Brócolis", "Tomate",
+        "Cebola roxa", "Laranja lima", "Mamão papaia", "Uva", "Banana"
+      ]
+    },
+    {
+      nome: "Carnes e Frios",
+      cor: "#dc2626",
+      itens: ["Calabresa", "Bacon"]
+    },
+    {
+      nome: "Laticínios",
+      cor: "#f59e0b",
+      itens: [
+        "Queijo ralado", "Creme de leite", "Leite condensado",
+        "Queijo mussarela", "Danone grego", "Alpino"
+      ]
+    },
+    {
+      nome: "Padaria",
+      cor: "#d97706",
+      itens: ["Pão de forma"]
+    },
+    {
+      nome: "Mercearia",
+      cor: "#2563eb",
+      itens: [
+        "Feijão (2)", "Açúcar (1)", "Farinha de rosca", "Macarrão (3)",
+        "Macarrão de yakisoba", "Farinha de trigo (1)", "Extrato de tomate (3)",
+        "Katchup", "Tempero Edu Guedes (3)", "Creme de cebola - tempero (2)",
+        "Tempera tudo (1)", "Azeite", "Atum", "Chocolate em pó",
+        "Melitta - filtro de papel", "Shoyu"
+      ]
+    },
+    {
+      nome: "Limpeza",
+      cor: "#0891b2",
+      itens: [
+        "Veja (2)", "Uau perfume concentrado (1)", "Amaciante", "Cândida",
+        "Detergente (2)", "Saco de lixo preto (grande)",
+        "Saco de lixo roxo lavanda (banheiro)", "Papel toalha"
+      ]
+    },
+    {
+      nome: "Extras (se der)",
+      cor: "#7c3aed",
+      itens: ["Jogo de copos barato", "Taças de vinho (2)"]
+    }
+  ];
+
+  function loadState() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveState(state) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  let state = loadState();
+
+  function itemId(catNome, item) {
+    return catNome + "::" + item;
+  }
+
+  function render() {
+    const main = document.getElementById("main");
+    main.innerHTML = "";
+
+    categorias.forEach(cat => {
+      const section = document.createElement("section");
+      section.className = "category";
+
+      const header = document.createElement("div");
+      header.className = "category-header";
+      header.style.setProperty("--cat-color", cat.cor);
+
+      const checkedCount = cat.itens.filter(i => state[itemId(cat.nome, i)]).length;
+
+      header.innerHTML = `<span>${cat.nome}</span><span class="cat-count">${checkedCount}/${cat.itens.length}</span>`;
+      section.appendChild(header);
+
+      const ul = document.createElement("ul");
+      ul.className = "items";
+
+      cat.itens.forEach(item => {
+        const id = itemId(cat.nome, item);
+        const isChecked = !!state[id];
+
+        const li = document.createElement("li");
+        if (isChecked) li.classList.add("checked");
+
+        const checkboxId = "chk_" + id.replace(/[^a-zA-Z0-9]/g, "_");
+
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.id = checkboxId;
+        input.checked = isChecked;
+        input.addEventListener("change", () => {
+          state[id] = input.checked;
+          saveState(state);
+          render();
+        });
+
+        const label = document.createElement("label");
+        label.setAttribute("for", checkboxId);
+        label.textContent = item;
+
+        li.appendChild(input);
+        li.appendChild(label);
+        ul.appendChild(li);
+      });
+
+      section.appendChild(ul);
+      main.appendChild(section);
+    });
+
+    updateCounters();
+  }
+
+  function updateCounters() {
+    let total = 0;
+    let comprados = 0;
+    categorias.forEach(cat => {
+      cat.itens.forEach(item => {
+        total++;
+        if (state[itemId(cat.nome, item)]) comprados++;
+      });
+    });
+    const faltam = total - comprados;
+
+    document.getElementById("countComprados").textContent = comprados;
+    document.getElementById("countFaltam").textContent = faltam;
+
+    const pct = total === 0 ? 0 : Math.round((comprados / total) * 100);
+    document.getElementById("progressBar").style.width = pct + "%";
+  }
+
+  document.getElementById("btnCheckAll").addEventListener("click", () => {
+    categorias.forEach(cat => {
+      cat.itens.forEach(item => {
+        state[itemId(cat.nome, item)] = true;
+      });
+    });
+    saveState(state);
+    render();
+  });
+
+  document.getElementById("btnUncheckAll").addEventListener("click", () => {
+    categorias.forEach(cat => {
+      cat.itens.forEach(item => {
+        state[itemId(cat.nome, item)] = false;
+      });
+    });
+    saveState(state);
+    render();
+  });
+
+  document.getElementById("btnClear").addEventListener("click", () => {
+    categorias.forEach(cat => {
+      cat.itens = cat.itens.filter(item => !state[itemId(cat.nome, item)]);
+    });
+    saveState(state);
+    render();
+  });
+
+  render();
+</script>
+
+</body>
+</html>
